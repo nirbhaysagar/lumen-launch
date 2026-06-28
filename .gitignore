@@ -1,0 +1,29 @@
+# Root gitignore
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Logs and databases
+*.log
+*.sqlite
+*.db
+
+# Python & Node root fallbacks (though handled in subdirs)
+node_modules/
+.next/
+__pycache__/
+.env
+.env.local
+venv/
+env/
+data/
