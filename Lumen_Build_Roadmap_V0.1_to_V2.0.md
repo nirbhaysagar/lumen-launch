@@ -2183,4 +2183,332 @@ User: "Prepare the board deck"
 **Last Updated:** June 2026
 **Purpose:** Comprehensive build specification for Lumen V0.1 through V2.0
 **Audience:** Founders, technical leads, AI-assisted builders
+
+---
+
+# PROGRESS AUDIT
+
+## Build Status Summary
+
+| Version | Status | Completion Date |
+|---------|--------|-----------------|
+| V0.1.0 - Basic Ingestion & Chat | ✅ Complete | June 2026 |
+| V0.1.1 - Chat Improvements | ✅ Complete | July 2026 |
+| V0.1.2 - Capture Enhancements | ✅ Complete | July 2026 |
+| V0.1.3 - First Polish | ✅ Complete | July 2026 |
+| V0.2.0 - Document Ingestion | ✅ Complete | July 2026 |
+| V0.2.1 - Audio Capture | ⏳ Pending | - |
+| V0.2.2 - Video Processing | ⏳ Pending | - |
+| V0.2.3 - Web Clipper | ⏳ Pending | - |
+| V0.2.4 - AI Conversation Capture | ⏳ Pending | - |
+| V0.2.5 - Mobile PWA | ⏳ Pending | - |
+
+---
+
+## V0.1.0 — Basic Ingestion & Chat ✅
+
+### Completed Features
+
+#### Text Capture
+- [x] Manual text entry via web form
+- [x] Auto-save drafts (localStorage backup)
+- [x] Character count and chunk preview
+- [x] Bucket assignment for organization
+
+#### Intelligent Chunking
+- [x] Recursive character splitting (1000 chars, 200 overlap)
+- [x] Metadata preservation (source_id, chunk_index, created_at)
+- [x] Chunk preview UI
+
+#### Embedding & Vector Storage
+- [x] Embedding generation via OpenAI API
+- [x] Vector storage with ChromaDB
+- [x] Metadata stored with each vector
+- [x] Namespace per bucket (multi-tenancy)
+
+#### Conversational Retrieval
+- [x] Single-turn Q&A with RAG
+- [x] Source attribution with document titles
+- [x] Confidence scoring
+- [x] Conversation history (last 20 messages)
+- [x] Regenerate answer
+
+#### Simple Document Management
+- [x] List all captured documents
+- [x] Delete document (cascading delete)
+- [x] Document detail view
+
+### Technical Stack
+- **Frontend:** Next.js 14, React, TypeScript, Tailwind CSS
+- **Backend:** FastAPI, Python
+- **Database:** SQLite
+- **Vector DB:** ChromaDB
+- **LLM:** Groq API
+- **Embeddings:** Sentence Transformers
+
+---
+
+## V0.1.1 — Chat Improvements ✅
+
+### Completed Features
+
+#### Streaming Responses
+- [x] Server-Sent Events (SSE) for streaming
+- [x] Typing indicator animation
+- [x] Cancel generation (stop button)
+
+#### Follow-up Questions
+- [x] AI-generated follow-ups after each response
+- [x] One-click follow-up buttons
+- [x] Auto-generates 3 relevant questions
+
+#### Message Editing
+- [x] Edit any user message
+- [x] Branching conversations (keep original + new branch)
+- [x] Delete single messages
+- [x] Clear entire chat history
+
+#### Export Chat
+- [x] Export as .md (with source links)
+- [ ] Export as .pdf (formatted)
+
+### New Backend Endpoints
+- `POST /api/chat/followup` - Generate follow-up questions
+- `POST /api/chat/edit` - Edit message and regenerate
+- `POST /api/chat/export` - Export chat history
+
+---
+
+## V0.1.2 — Capture Enhancements ✅
+
+### Completed Features
+
+#### URL Capture
+- [x] URL parsing and content extraction
+- [x] Article text extraction (trafilatura)
+- [x] Metadata capture (title, author)
+- [x] Link preview in document list
+
+#### Quick Capture Widget
+- [x] Floating action button (FAB) in bottom-right
+- [x] Expandable to full capture form
+- [x] Keyboard shortcut: Cmd+Shift+L
+- [x] Recent captures quick view
+
+#### Capture Templates
+- [x] Meeting Notes template
+- [x] Book Notes template
+- [x] Idea template
+- [x] Daily Journal template
+- [x] Research template
+- [x] Engineering Decision template
+- [x] Planning template
+- [x] Client Work template
+
+#### Auto-Title Generation
+- [x] AI generates meaningful title from content
+- [x] Generate 3 title options
+- [x] User can edit or accept
+- [x] Fallback to first sentence
+
+### New Backend Endpoints
+- `POST /api/capture/url` - Capture content from URL
+- `POST /api/capture/template` - Capture using template
+- `GET /api/templates` - List all templates
+- `POST /api/generate-titles` - Get AI title suggestions
+
+---
+
+## V0.1.3 — First Polish ✅
+
+### Completed Features
+
+#### Dark Mode
+- [x] System preference detection
+- [x] Manual toggle
+- [x] Persistent preference (localStorage)
+- [x] All components themed
+
+#### Keyboard Shortcuts
+- [x] `Cmd+K` — Open capture
+- [x] `Cmd+/` — Focus chat input
+- [x] `Cmd+Shift+D` — Toggle dark mode
+- [x] `Esc` — Close modals
+- [x] `Cmd+Enter` — Submit capture
+
+#### Mobile Responsive
+- [x] Single-column layout on mobile
+- [x] Touch-optimized buttons
+- [x] Safe area padding for notched devices
+- [x] Responsive navigation
+
+#### Onboarding Flow
+- [x] Welcome modal with value proposition
+- [x] 3-step guided tour
+- [x] Skip option
+- [x] Progress indicator
+- [x] Persistent completion state
+
+### New Components
+- `ThemeProvider` - Dark mode context
+- `ThemeToggle` - Theme switch button
+- `KeyboardShortcuts` - Shortcut provider
+- `OnboardingFlow` - Welcome wizard
+
+---
+
+## V0.2.0 — Document Ingestion ✅
+
+### Completed Features
+
+#### PDF Processing
+- [x] Drag-and-drop PDF upload
+- [x] Text extraction with layout awareness
+- [x] Page-by-page extraction
+- [ ] Table detection and structured extraction
+- [ ] Image extraction with OCR
+
+#### Word & PowerPoint Support
+- [x] .docx text extraction (paragraphs, headings, lists)
+- [x] .pptx slide-by-slide extraction
+- [x] Speaker notes capture (PPTX)
+- [ ] Image extraction from slides
+
+#### Spreadsheet Ingestion
+- [x] CSV parsing with header detection
+- [x] Excel parsing (.xlsx, .xls)
+- [x] Multi-sheet support
+- [ ] Natural language querying
+
+#### Image OCR
+- [x] JPG, PNG, WebP, GIF, BMP, TIFF support
+- [x] Text extraction via pytesseract
+- [ ] Handwriting recognition
+- [ ] EXIF metadata capture
+
+### New Backend Endpoints
+- `POST /api/upload` - Single file upload
+- `POST /api/upload/batch` - Multi-file upload (up to 10)
+
+### New Components
+- `DocumentUploader` - Drag-and-drop upload UI
+
+### New Dependencies
+- pymupdf (PDF extraction)
+- python-docx (Word documents)
+- python-pptx (PowerPoint)
+- openpyxl (Excel)
+- Pillow (Image processing)
+- pytesseract (OCR)
+
+---
+
+## File Structure Changes
+
+```
+lumen/
+├── backend/
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── chat.py          (V0.1.1: +followup, edit, export)
+│   │   │   ├── capture.py       (V0.1.2: +url, template, titles)
+│   │   │   └── upload.py        (V0.2.0: new file)
+│   │   ├── services/
+│   │   │   ├── rag.py           (V0.1.1: +followup, edit)
+│   │   │   ├── url_extractor.py (V0.1.2: new file)
+│   │   │   ├── title_generator.py (V0.1.2: new file)
+│   │   │   ├── templates.py     (V0.1.2: new file)
+│   │   │   └── document_extractor.py (V0.2.0: new file)
+│   │   ├── models/
+│   │   │   └── schemas.py       (Updated: +15 new models)
+│   │   └── core/
+│   │       └── database.py      (Updated: +3 new functions)
+│   └── requirements.txt         (Updated: +7 new dependencies)
+└── frontend/
+    ├── src/
+    │   ├── components/
+    │   │   ├── ThemeProvider.tsx    (V0.1.3: new file)
+    │   │   ├── ThemeToggle.tsx      (V0.1.3: new file)
+    │   │   ├── KeyboardShortcuts.tsx (V0.1.3: new file)
+    │   │   ├── OnboardingFlow.tsx   (V0.1.3: new file)
+    │   │   ├── QuickCaptureWidget.tsx (V0.1.2: new file)
+    │   │   └── DocumentUploader.tsx (V0.2.0: new file)
+    │   ├── app/
+    │   │   ├── capture/
+    │   │   │   └── page.tsx     (V0.1.2: +URL, templates, titles)
+    │   │   ├── chat/
+    │   │   │   └── page.tsx     (V0.1.1: +followup, edit, export)
+    │   │   └── layout.tsx       (Updated: +providers)
+    │   ├── lib/
+    │   │   └── api.ts           (Updated: +10 new functions)
+    │   └── types/
+    │       └── index.ts         (Updated: +12 new types)
+    └── tailwind.config.ts       (Configured: dark mode)
+```
+
+---
+
+## Metrics & Statistics
+
+### Code Changes
+- **Backend Files Added:** 6 new files
+- **Backend Files Modified:** 5 files
+- **Frontend Files Added:** 6 new files
+- **Frontend Files Modified:** 7 files
+- **New API Endpoints:** 12
+- **New React Components:** 6
+- **New TypeScript Types:** 12
+- **New Python Functions:** ~25
+
+### Features Implemented
+- **V0.1.0:** 15 features
+- **V0.1.1:** 8 features
+- **V0.1.2:** 12 features
+- **V0.1.3:** 10 features
+- **V0.2.0:** 8 features
+- **Total:** 53 features
+
+### Dependencies Added
+- **Python:** 7 new packages
+- **Frontend:** No new packages (using existing stack)
+
+---
+
+## Next Steps (Pending)
+
+### V0.2.1 — Audio Capture
+- [ ] Audio upload & transcription (Whisper API)
+- [ ] Voice memo recording (MediaRecorder API)
+- [ ] Podcast & meeting integration
+- [ ] Audio search
+
+### V0.2.2 — Video Processing
+- [ ] Video upload & processing
+- [ ] YouTube integration
+- [ ] Screen recording support
+- [ ] Video chapter detection
+
+### V0.2.3 — Web Clipper
+- [ ] Browser extension
+- [ ] Mobile share sheet
+- [ ] Email forwarding
+- [ ] RSS feed import
+
+### V0.2.4 — AI Conversation Capture
+- [ ] Chrome extension for ChatGPT/Claude/Cursor
+- [ ] Chain isolation
+- [ ] Summarization pipeline
+- [ ] Context injection
+
+### V0.2.5 — Mobile PWA
+- [ ] Progressive Web App
+- [ ] Quick capture widget
+- [ ] Background sync
+
+---
+
+## Last Updated
+**Date:** July 3, 2026
+**Updated By:** AI Assistant
+**Session:** V0.1.1 through V0.2.0 Implementation
 **Sources Integrated:** Context Graph Platform Analysis, YC Summer 26 Ideas, Competitive Intelligence, Market Research

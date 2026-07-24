@@ -1,0 +1,507 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgvector(map: "vector", schema: "public"), pgcrypto(map: "pgcrypto", schema: "public"), pg_trgm(map: "pg_trgm", schema: "public")]
+}
+
+// =============================================
+// ENUMS
+// =============================================
+
+enum UserPlan {
+  free
+  pro
+  team
+  enterprise
+}
+
+enum ChainStatus {
+  active
+  archived
+  deleted
+}
+
+enum ChainTemplateType {
+  general
+  research
+  coding
+  planning
+  client_work
+  meeting
+  learning
+  journal
+}
+
+enum SourceType {
+  text
+  url
+  file
+  audio
+  video
+  chatgpt
+  claude
+  cursor
+  perplexity
+  slack
+  email
+  notion
+  github
+}
+
+enum EnhancementLevel {
+  LEVEL_0 @map("0")
+  LEVEL_1 @map("1")
+  LEVEL_2 @map("2")
+}
+
+enum NodeIntent {
+  decision
+  task
+  reference
+  idea
+  warning
+  question
+  goal
+  learning
+}
+
+enum NodeSentiment {
+  positive
+  negative
+  neutral
+}
+
+enum NodeUrgency {
+  high
+  medium
+  low
+}
+
+enum EdgeRelationship {
+  related_to
+  contradicts
+  supports
+  precedes
+  follows
+  depends_on
+  part_of
+  mentions
+}
+
+enum ChatRole {
+  user
+  assistant
+  system
+}
+
+enum CaptureContentType {
+  text
+  url
+  file
+  audio
+  video
+  screenshot
+  voice_memo
+}
+
+enum CaptureStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+enum QuotaPeriod {
+  daily
+  monthly
+  total
+}
+
+enum CrossChainSuggestionStatus {
+  pending
+  accepted
+  dismissed
+}
+
+enum CorrectionType {
+  edit
+  rewrite
+  delete
+  add
+}
+
+// =============================================
+// USERS
+// =============================================
+
+model User {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email         String    @unique
+  name          String?
+  passwordHash  String    @map("password_hash")
+  avatarUrl     String?   @map("avatar_url")
+  plan          UserPlan  @default(free)
+  apiKey        String?   @unique @default(dbgenerated("encode(gen_random_bytes(32), 'hex')")) @map("api_key")
+  apiKeyScopes  String[]  @default([read, write, capture, export]) @map("api_key_scopes")
+  settings      Json      @default("{}")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  chains           Chain[]
+  documents        Document[]
+  nodes            Node[]
+  captures         Capture[]
+  chatMessages     ChatMessage[]
+  templates        Template[]
+  actions          Action[]
+  quotaTracking    QuotaTracking[]
+  crossChainSuggestions CrossChainSuggestion[]
+  extractionFeedback    ExtractionFeedback[]
+  idempotencyKeys  IdempotencyKey[]
+
+  @@map("users")
+}
+
+// =============================================
+// CHAINS (Isolated Workspaces)
+// =============================================
+
+model Chain {
+  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String            @map("user_id") @db.Uuid
+  name          String
+  description   String?
+  templateType  ChainTemplateType @default(general) @map("template_type")
+  status        ChainStatus       @default(active)
+  metadata      Json              @default("{}")
+  nodeCount     Int               @default(0) @map("node_count")
+  edgeCount     Int               @default(0) @map("edge_count")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents   Document[]
+  nodes       Node[]
+  chatMessages ChatMessage[]
+  captures    Capture[]
+  crossChainTarget CrossChainSuggestion[] @relation("targetChain")
+
+  @@index([userId])
+  @@index([status])
+  @@index([templateType])
+  @@map("chains")
+}
+
+// =============================================
+// DOCUMENTS (Source Material)
+// =============================================
+
+model Document {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String     @map("user_id") @db.Uuid
+  chainId       String?    @map("chain_id") @db.Uuid
+  title         String
+  content       String?
+  sourceType    SourceType? @map("source_type")
+  sourceUrl     String?    @map("source_url")
+  filePath      String?    @map("file_path")
+  chunkCount    Int        @default(0) @map("chunk_count")
+  metadata      Json       @default("{}")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chain    Chain? @relation(fields: [chainId], references: [id], onDelete: SetNull)
+  nodes    Node[]
+  captures Capture[]
+
+  @@index([userId])
+  @@index([chainId])
+  @@index([sourceType])
+  @@map("documents")
+}
+
+// =============================================
+// NODES (Knowledge Units)
+// =============================================
+
+model Node {
+  id                String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chainId           String           @map("chain_id") @db.Uuid
+  documentId        String?          @map("document_id") @db.Uuid
+  userId            String           @map("user_id") @db.Uuid
+
+  // Dual content version
+  rawSummary        String           @map("raw_summary")
+  enhancedSummary   String?          @map("enhanced_summary")
+
+  // Quality tracking
+  enhancementLevel  EnhancementLevel @default(LEVEL_0) @map("enhancement_level")
+  confidenceScore   Float            @default(0.0) @map("confidence_score")
+  confidenceScores  Json             @default("{}") @map("confidence_scores")
+  flaggedFields     String[]         @default([]) @map("flagged_fields")
+
+  // Classification
+  templateType      String           @default("general") @map("template_type")
+  intent            NodeIntent?
+  sentiment         NodeSentiment?
+  urgency           NodeUrgency?
+
+  // Entities
+  entities          String[]         @default([])
+  people            String[]         @default([])
+  projects          String[]         @default([])
+  deadlines         String[]         @default([])
+
+  // Embedding (pgvector)
+  vector            Unsupported("vector(1536)")?
+  embeddingModel    String           @default("text-embedding-3-small") @map("embedding_model")
+  embeddingDimensions Int           @default(1536) @map("embedding_dimensions")
+
+  // Staleness tracking
+  lastAccessedAt    DateTime?        @map("last_accessed_at")
+  stalenessScore    Float            @default(0.0) @map("staleness_score")
+  stalenessCheckedAt DateTime?       @map("staleness_checked_at")
+  staleSince        DateTime?        @map("stale_since")
+  staleReason       String?          @map("stale_reason")
+  isStale           Boolean          @default(false) @map("is_stale")
+
+  // Metadata
+  sourceUrl         String?          @map("source_url")
+  tokenCount        Int?             @map("token_count")
+  metadata          Json             @default("{}")
+
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  user            User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chain           Chain                         @relation(fields: [chainId], references: [id], onDelete: Cascade)
+  document        Document?                     @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  sourceEdges     Edge[]                        @relation("sourceNode")
+  targetEdges     Edge[]                        @relation("targetNode")
+  crossChainSuggestions CrossChainSuggestion[]  @relation("sourceNode")
+  extractionFeedback   ExtractionFeedback[]
+
+  @@index([chainId])
+  @@index([userId])
+  @@index([documentId])
+  @@index([intent])
+  @@index([enhancementLevel])
+  @@index([sentiment])
+  @@map("nodes")
+}
+
+// =============================================
+// EDGES (Relationships)
+// =============================================
+
+model Edge {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sourceNodeId     String           @map("source_node_id") @db.Uuid
+  targetNodeId     String           @map("target_node_id") @db.Uuid
+  relationship     EdgeRelationship
+  confidence       Float            @default(0.0)
+  weight           Float            @default(1.0)
+  metadata         Json             @default("{}")
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  sourceNode       Node             @relation("sourceNode", fields: [sourceNodeId], references: [id], onDelete: Cascade)
+  targetNode       Node             @relation("targetNode", fields: [targetNodeId], references: [id], onDelete: Cascade)
+
+  @@index([sourceNodeId])
+  @@index([targetNodeId])
+  @@index([relationship])
+  @@map("edges")
+}
+
+// =============================================
+// CHAT MESSAGES (Conversation History)
+// =============================================
+
+model ChatMessage {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  chainId     String    @map("chain_id") @db.Uuid
+  role        ChatRole
+  content     String
+  sources     Json      @default("[]")
+  modelUsed   String?   @map("model_used")
+  tokenCount  Int?      @map("token_count")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chain Chain @relation(fields: [chainId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([chainId])
+  @@map("chat_messages")
+}
+
+// =============================================
+// CAPTURES (Raw Ingested Content)
+// =============================================
+
+model Capture {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String             @map("user_id") @db.Uuid
+  chainId          String?            @map("chain_id") @db.Uuid
+  documentId       String?            @map("document_id") @db.Uuid
+  rawContent       String             @map("raw_content")
+  contentHash      String?            @map("content_hash")
+  processedContent String?            @map("processed_content")
+  contentType      CaptureContentType @map("content_type")
+  sourcePlatform   String?            @map("source_platform")
+  status           CaptureStatus      @default(pending)
+  errorMessage     String?            @map("error_message")
+  metadata         Json               @default("{}")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  completedAt      DateTime?          @map("completed_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chain    Chain?    @relation(fields: [chainId], references: [id], onDelete: SetNull)
+  document Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+  @@map("captures")
+}
+
+// =============================================
+// TEMPLATES
+// =============================================
+
+model Template {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String?   @map("user_id") @db.Uuid
+  name            String
+  description     String?
+  category        String?
+  fields          Json
+  extractionPrompt String?  @map("extraction_prompt")
+  isPublic        Boolean   @default(false) @map("is_public")
+  usageCount      Int       @default(0) @map("usage_count")
+  rating          Float     @default(0.0)
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  user               User                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  extractionFeedback ExtractionFeedback[]
+
+  @@index([category])
+  @@index([isPublic])
+  @@map("templates")
+}
+
+// =============================================
+// ACTIONS (Audit Trail)
+// =============================================
+
+model Action {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?   @map("user_id") @db.Uuid
+  actionType  String    @map("action_type")
+  entityType  String?   @map("entity_type")
+  entityId    String?   @map("entity_id") @db.Uuid
+  details     Json      @default("{}")
+  ipAddress   String?   @map("ip_address") @db.Inet
+  userAgent   String?   @map("user_agent")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([actionType])
+  @@index([createdAt])
+  @@map("actions")
+}
+
+// =============================================
+// QUOTA TRACKING
+// =============================================
+
+model QuotaTracking {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  quotaType    String      @map("quota_type")
+  currentUsage Int         @default(0) @map("current_usage")
+  softLimit    Int         @map("soft_limit")
+  hardLimit    Int         @map("hard_limit")
+  period       QuotaPeriod @default(monthly)
+  lastResetAt  DateTime    @default(now()) @map("last_reset_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([quotaType])
+  @@map("quota_tracking")
+}
+
+// =============================================
+// CROSS-CHAIN SUGGESTIONS
+// =============================================
+
+model CrossChainSuggestion {
+  id                  String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId              String                      @map("user_id") @db.Uuid
+  sourceNodeId        String                      @map("source_node_id") @db.Uuid
+  targetChainId       String                      @map("target_chain_id") @db.Uuid
+  suggestedRelationship String?
+  semanticSimilarity  Float                       @default(0.0) @map("semantic_similarity")
+  status              CrossChainSuggestionStatus  @default(pending)
+  createdAt           DateTime                    @default(now()) @map("created_at")
+
+  user       User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceNode Node  @relation("sourceNode", fields: [sourceNodeId], references: [id], onDelete: Cascade)
+  targetChain Chain @relation("targetChain", fields: [targetChainId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("cross_chain_suggestions")
+}
+
+// =============================================
+// EXTRACTION FEEDBACK (Template Improvement)
+// =============================================
+
+model ExtractionFeedback {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  templateId      String         @map("template_id") @db.Uuid
+  nodeId          String         @map("node_id") @db.Uuid
+  fieldName       String         @map("field_name")
+  originalValue   String?        @map("original_value")
+  correctedValue  String?        @map("corrected_value")
+  correctionType  CorrectionType @map("correction_type")
+  userId          String?        @map("user_id") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  template Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  node     Node     @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  user     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([templateId])
+  @@index([fieldName])
+  @@map("extraction_feedback")
+}
+
+// =============================================
+// IDEMPOTENCY KEYS
+// =============================================
+
+model IdempotencyKey {
+  keyHash      String   @id @map("key_hash")
+  userId       String   @map("user_id") @db.Uuid
+  endpoint     String
+  responseBody Json     @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at")
+  expiresAt    DateTime @map("expires_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}

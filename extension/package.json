@@ -1,0 +1,15 @@
+{
+  "name": "lumen-extension",
+  "version": "0.1.0",
+  "description": "Lumen - AI Memory Chrome Extension",
+  "private": true,
+  "scripts": {
+    "generate-icons": "node scripts/generate-icons.js",
+    "lint": "eslint src/",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.268",
+    "eslint": "^9.0.0"
+  }
+}

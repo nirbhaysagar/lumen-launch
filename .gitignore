@@ -1,29 +1,56 @@
-# Root gitignore
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
 
-# OS files
+# Build output
+dist/
+build/
+out/
+.next/
+
+# Environment
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
 .DS_Store
 Thumbs.db
 
-# IDE and Editor files
-.vscode/
-.idea/
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# Logs and databases
+# Logs
 *.log
-*.sqlite
-*.db
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
-# Python & Node root fallbacks (though handled in subdirs)
-node_modules/
-.next/
+# Testing
+coverage/
+
+# Chrome Extension
+extension/dist/
+extension/*.crx
+extension/*.pem
+
+# Python
 __pycache__/
-.env
-.env.local
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
 venv/
-env/
-data/
+
+# Rust
+target/
+
+# Docker
+docker/data/
